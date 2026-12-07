@@ -4,7 +4,7 @@ from pathlib import Path
 # Add project root to sys.path to resolve 'db' imports when running the script directly
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-from fastapi import FastAPI,UploadFile,HTTPException,File
+from fastapi import FastAPI,UploadFile,HTTPException,File, Request
 from pydantic import UUID4
 from db import database as _database
 from typing import TYPE_CHECKING,Annotated
@@ -365,3 +365,5 @@ def move_file(file_id: str, new_parent_folder_id: str | uuid.UUID | None, db: "S
 
 
 
+async def get_redis(request: Request):
+    return request.app.state.redis

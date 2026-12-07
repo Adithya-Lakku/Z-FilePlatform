@@ -8,7 +8,7 @@ services:
     image: postgres:alpine
     restart: unless-stopped
 
-    container_name: fastapi-postgres
+    container_name: zfs-pg
 
     environment:
       POSTGRES_DB: MYDB
@@ -21,7 +21,7 @@ services:
       #- ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     
     networks:
-      - fileserver_net
+      - zfs-net
     healthcheck:
 
         test: ["CMD-SHELL", "pg_isready -U ADMIN -d MYDB"]
@@ -33,6 +33,7 @@ services:
   fastapi_app:
     build: ./
     restart: unless-stopped
+    container_name: zfs-fastapi
     volumes:
     - ./:/app
     - /app/.venv
@@ -50,17 +51,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       # ollama:
       #   condition: service_started
 
 
     networks:
-      - fileserver_net
+      - zfs-net
 
 #==fronend node===================================================
   frontend:
     image: node:alpine
     working_dir: /app/frontend
+    container_name: zfs-react
     volumes:
       - ./frontend:/app/frontend
       - /app/frontend/node_modules
@@ -72,54 +76,96 @@ services:
         condition: service_started
     
     networks:
-    - fileserver_net
+    - zfs-net
 
 #==ollamaserver====================================================
 
   ollama:
     image: ollama/ollama
+    container_name: zfs-ollama
     ports: 
       - "11434:11434"
     volumes:
       - ollama:/root/.ollama
     command: ["serve"]
     networks:
-      - fileserver_net
+      - zfs-net
 
 
 #===Prometheus=========================================================
-  prometheus:
-    image: prom/prometheus:latest
-    container_name: prometheus
+#   prometheus:
+#     image: prom/prometheus:latest
+#     container_name: zfs-prometheus
+#     volumes:
+#       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro          #copying te yml file to put inside ocntainer and :ro means read only      #
+#     ports:
+#       - '9090:9090'
+
+#     networks:
+#     - zfs-net
+
+# #===Grafana=============================================================
+#   grafana:
+#     image: grafana/grafana:latest
+#     container_name: zfs-grafana
+#     ports:
+#       - '3000:3000'
+#     depends_on:
+#       -  prometheus
+#     networks:
+#     - zfs-net
+
+#=====Redis===============================================================
+  redis:
+    image: redis:latest
+    ports: 
+      - "6379:6379"
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro          #copying te yml file to put inside ocntainer and :ro means read only      #
-    ports:
-      - '9090:9090'
-
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
     networks:
-    - fileserver_net
+      - zfs-net
 
-#===Grafana=============================================================
-  grafana:
-    image: grafana/grafana:latest
-    container_name: grafana
-    ports:
-      - '3000:3000'
+
+#=====ARQ-Worker==========================================================
+  arq_worker:
+    build: ./
+    container_name: zfs-arqworker
+    working_dir: /app
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql://ADMIN:2371@db:5432/MYDB
+    volumes:
+      - ./ai:/app/ai
+      - ./uploads:/app/uploads
+      - /app/.venv
+    
+    command: uv run arq ai.aiworker.WorkerSettings
+
     depends_on:
-      -  prometheus
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
     networks:
-    - fileserver_net
-
-     
+      - zfs-net
     
 volumes:
   pgdata:
   ollama:
-    external: false #nake it true
-  prometheus:
+    external: True 
+  #prometheus:
+  redis_data:
 
 networks:
-  fileserver_net:
+  zfs-net:
 
 
 

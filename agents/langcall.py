@@ -12,8 +12,6 @@ class ResponseFormat:
     
 
 
-
-
 model = init_chat_model("google_genai:gemini-3.5-flash-lite",temperature=0.3)
 
 agent  = create_agent(

@@ -2,12 +2,11 @@
 import requests
 import json
 from PyPDF2 import PdfReader
-import asyncio
-import os
+
 from db import services as _services
 
 
-def summarize(file_id,db):
+def summarize_pdf(file_id,db):
 
     filepath = _services.get_file_path(file_id,db)
 
@@ -23,7 +22,6 @@ def summarize(file_id,db):
     payload = {
     "model": "gemma3:4b",
     "prompt": f"summarize the text in 200 words{text} with proper spacing ",
-    #"prompt": "just say hello",
     "stream": False
     }
 

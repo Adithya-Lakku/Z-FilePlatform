@@ -10,15 +10,26 @@ from db import database as _database
 from api.router import router
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from arq import create_pool
+from arq.jobs import Job
+from arq.connections import RedisSettings
+
+from ai.redisconfig import REDISSETTINGS
+
 BASE_DIR = Path(__file__).resolve().parent
 
 
 # --- Lifespan ---
 
 @asynccontextmanager
-async def lifespan(app):
+async def lifespan(app:FastAPI):
+    app.state.redis = await create_pool(REDISSETTINGS) #redis creation
+    print("fastapi connected to redis")
+
     _database.Base.metadata.create_all(bind=_database.engine)  # create tables if needed
     yield
+    await app.state.redis.aclose()
+
 
 
 # --- App factory ---

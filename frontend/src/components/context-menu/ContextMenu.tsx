@@ -68,7 +68,8 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       const res = await summarizeFile(file.id);
       setAiResult({
         title: `Summary: ${file.filename}`,
-        content: res.summary || 'No summary returned.',
+        //content: res.summary || 'No summary returned.',
+        content: `Job ${res.status}!\nJob ID: ${res.job_id}`,    //temp change
         fileId: file.id,
       });
     } catch (err: unknown) {

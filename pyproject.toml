@@ -35,4 +35,6 @@ dependencies = [
     "uvloop",
     "watchfiles",
     "websockets",
+    "uv",
+    "arq>=0.28.0",
 ]

@@ -6,7 +6,7 @@ from db import services as _services
 #temp = r"/mnt/zac/Study/VS_CODE_STUFF/Learningfolders/tesseract_learn/Img2text/image2text/temp"
 
 
-def extract_text(file_id:str,db)->str:
+def extract_text(file_id:str,db)->str: #change from db parameter to db invoke inside function
     filepath = _services.get_file_path(file_id,db)
         
     result = subprocess.run(
