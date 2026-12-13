@@ -32,6 +32,10 @@ def get_db():
         db.close()
 
 
+async def get_redis(request: Request):
+    return request.app.state.redis
+
+
 async def create_file(files: Annotated[ list[UploadFile],File(...)], db:"Session", parent_folder_id: str | None = None) -> list[_models.File]:
     created_files = []
     for file in files:
@@ -364,6 +368,3 @@ def move_file(file_id: str, new_parent_folder_id: str | uuid.UUID | None, db: "S
     return dbfile
 
 
-
-async def get_redis(request: Request):
-    return request.app.state.redis

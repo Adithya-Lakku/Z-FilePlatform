@@ -1,4 +1,5 @@
 import React from 'react';
+import axios from 'axios';
 import {
   FolderOpen,
   Download,
@@ -12,6 +13,16 @@ import type { FileInfo, FolderInfo } from '../../types';
 import { getDownloadUrl } from '../../api/files';
 import { summarizeFile, ocrFile } from '../../api/ai';
 import { getFileCategory } from '../../utils/formatters';
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (axios.isAxiosError(err)) {
+    const detail = err.response?.data?.detail;
+    if (typeof detail === 'string' && detail) {
+      return detail;
+    }
+  }
+  return err instanceof Error ? err.message : fallback;
+}
 
 interface ContextMenuProps {
   x: number;
@@ -41,6 +52,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   onDelete,
   onFileInfo,
   onOpen,
+  onRefresh,
   addToast,
   setAiResult,
 }) => {
@@ -72,9 +84,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
         content: `Job ${res.status}!\nJob ID: ${res.job_id}`,    //temp change
         fileId: file.id,
       });
+      onRefresh()
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Summarization failed';
-      addToast(msg, 'error');
+      addToast(getErrorMessage(err, 'Summarization failed'), 'error');
     }
   };
 
@@ -89,9 +101,9 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
         content: res.ocr_text || res.note || 'No text could be extracted.',
         fileId: file.id,
       });
+      onRefresh();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'OCR failed';
-      addToast(msg, 'error');
+      addToast(getErrorMessage(err, 'OCR failed'), 'error');
     }
   };
 

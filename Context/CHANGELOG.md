@@ -4,6 +4,24 @@ This changelog records feature-level evolutions, architectural changes, and oper
 
 ---
 
+## 2026-12-12 — Fix Async ARQ OCR Response & Job Polling
+
+### Root Cause
+- `POST /api/ai/ocr/{file_id}` in [`api/ai.py`](file:///home/zacro/Desktop/testingold/FileServerProject/api/ai.py) was migrated to enqueue an ARQ background job (`extract_text`) and return `{"job_id": ..., "status": "queued"}`, while the React frontend ([`frontend/src/api/ai.ts`](file:///home/zacro/Desktop/testingold/FileServerProject/frontend/src/api/ai.ts) and [`ContextMenu.tsx`](file:///home/zacro/Desktop/testingold/FileServerProject/frontend/src/components/context-menu/ContextMenu.tsx)) still expected `{"ocr_text": ..., "note": ...}` synchronously and always fell back to `"No text could be extracted."`.
+
+### Changes
+- Added `GET /api/ai/jobs/{job_id}` in [`api/ai.py`](file:///home/zacro/Desktop/testingold/FileServerProject/api/ai.py) using `arq.jobs.Job` to inspect background job status and return `result` or `error` on completion.
+- Updated [`frontend/src/api/ai.ts`](file:///home/zacro/Desktop/testingold/FileServerProject/frontend/src/api/ai.ts) so `ocrFile(fileId)` enqueues the OCR job, polls `/api/ai/jobs/{job_id}` until completion or failure, and returns `"No text could be extracted."` only when the completed OCR output is empty.
+- Updated [`frontend/src/components/context-menu/ContextMenu.tsx`](file:///home/zacro/Desktop/testingold/FileServerProject/frontend/src/components/context-menu/ContextMenu.tsx) to refresh folder state after OCR updates `file_metadata` and surface backend `detail` errors in toasts.
+- Refactored [`ai/ocr.py`](file:///home/zacro/Desktop/testingold/FileServerProject/ai/ocr.py) to share `_run_tesseract` between `extract_text_sync` (for [`api/templates.py`](file:///home/zacro/Desktop/testingold/FileServerProject/api/templates.py) `POST /ocr`) and async `extract_text` (via `asyncio.to_thread` for the ARQ worker).
+
+### Verification
+- `python3 -m py_compile` passed on `ai/ocr.py`, `api/ai.py`, `api/templates.py`.
+- Unit test with mocked DB and `subprocess.run` verified both `extract_text_sync` and `extract_text`.
+- `npm run lint` (0 errors) and `npm run build` (`tsc -b && vite build`) succeeded in `frontend/`.
+
+---
+
 ## 2026-11-24 — API Router Refactor (main.py → api/ package)
 
 ### Changes

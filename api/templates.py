@@ -203,7 +203,7 @@ async def ocr(
     current_path: str = Form(""),
     db: DbSession = None,
 ):
-    ocr_text = _ocr.extract_text(file_id, db)
+    ocr_text = _ocr.extract_text_sync(file_id, db)
     return templates.TemplateResponse(
         request=request,
         name="ocr.html",

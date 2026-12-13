@@ -1,0 +1,5 @@
+ if ocr_text:
+            text_str = ocr_text.decode("utf-8", errors="ignore") if isinstance(ocr_text, bytes) else str(ocr_text)
+            return {"ocr_text": text_str, "file_id": file_id}
+        else:
+            return {"ocr_text": "", "file_id": file_id, "note": "No text could be extracted"}

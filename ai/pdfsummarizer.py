@@ -1,63 +1,114 @@
-
-import requests
-import json
 from PyPDF2 import PdfReader
 
+from arq import Retry
+
+import httpx
+
 from db import services as _services
+from db.database import SessionLocal
 
+async def depricated_summarize_pdf(ctx,file_id):
 
-def summarize_pdf(file_id,db):
-
-    filepath = _services.get_file_path(file_id,db)
-
-    text = readPdf(filepath=filepath)
-    if(text):
-        print(text)
-
-    url = "http://ollama:11434/api/generate" #usually is "http://localhost:11434/api/generate"
-
-
-    #prompt = f"summarize the text in 300 characters {text}"
-
-    payload = {
-    "model": "gemma3:4b",
-    "prompt": f"summarize the text in 200 words{text} with proper spacing ",
-    "stream": False
-    }
-
-    response = requests.post(url,json=payload,stream=False)
-
-    data = response.json()
+    db = SessionLocal()  #where could this fail , how to prevent it.
     
+
     try:
 
-        if response.status_code == 200:
-            print("ai success")
+        client = ctx["http_client"]
 
-            
-            # print(data)
-            # if "message" in data and "content" in data["message"]:
-            #     output = data["message"]["content"]
-            #     print("output is:"+output)
-            #     print("data is: "+data)
-                
-            #     return output
-            
+        filepath = _services.get_file_path(file_id,db)
+        if not filepath:
+            raise ValueError(f"File not found for file_id={file_id}")
 
-            if 'response' in data:
-                output = data['response']
+        text = readPdf(filepath=filepath)
 
-                _services.updateMetadata(file_id, {"summary": output}, db)
-                
-                return output
+        if not text:
+            raise ValueError("Unable to extract PDF text")
+
+        url = "http://ollama:11434/api/generate"
+        payload = {
+        "model": "gemma3:4b",
+        "prompt": f"summarize the text in 200 words{text} with proper spacing ",
+        "stream": False
+        }
+
+        response = await client.post(url = url,json = payload)
+
+        response.raise_for_status()  #if status 200-299 do nothing , if 4xx or 5xx raise error.
+        data = response.json()
+        output = data.get("response")
 
 
-        else:
-            print("ai fail")
-    except json.JSONDecodeError:
-        print("shit failed")        
+        if not output:
+            raise ValueError("Ollama returned empty response")
+
+        _services.updateMetadata(file_id,{"summary":output},db)
+
+        return output
+    except httpx.RequestError:
+            raise Retry(defer=5)
+
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code >= 500:
+            raise Retry(defer=5)
+        raise
+
+    finally:
+        db.close()
+
+
+async def summarize_pdf(ctx,file_id):
+    
+
+
+    with SessionLocal() as db:
+
+        filepath = _services.get_file_path(file_id,db)
+        if not filepath:
+            raise ValueError(f"File not found for file_id={file_id}")
 
     
+    try:
+        client = ctx["http_client"]
+    
+        text = readPdf(filepath=filepath)
+
+        if not text:
+            raise ValueError("Unable to extract PDF text")
+
+        url = "http://ollama:11434/api/generate"
+        payload = {
+        "model": "gemma3:4b",
+        "prompt": f"summarize the text in 200 words{text} with proper spacing ",
+        "stream": False
+        }
+
+        response = await client.post(url = url,json = payload)
+
+        response.raise_for_status()  #if status 200-299 do nothing , if 4xx or 5xx raise error.
+        data = response.json()
+        output = data.get("response")
+
+
+        if not output:
+            raise ValueError("Ollama returned empty response")
+
+        with SessionLocal() as db:
+            _services.updateMetadata(file_id,{"summary":output},db)
+        
+        return output
+
+    
+    except httpx.RequestError:
+            raise Retry(defer=5)
+    except httpx.TimeoutException:
+            raise Retry(defer=5)
+
+    except httpx.HTTPStatusError as e:
+        if e.response.status_code == 429 or e.response.status_code >= 500:
+            raise Retry(defer=5)
+        raise
+
 
 
 
@@ -70,38 +121,8 @@ def readPdf(filepath): # read pdf text
 
     # Read text from each page
     for page in reader.pages:
-        text = text + page.extract_text()
+        text = text + (page.extract_text() or "")
 
     
 
     return text
-
-def Summarizerv2(text): #modified version of summarizerv1 to use ollama as llm engine
-    
-    url = "http://ollama:11434/api/generate" #usually is "http://localhost:11434/api/generate"
-
-
-    #prompt = f"summarize the text in 300 characters {text}"
-
-    payload = {
-    "model": "gemma3:4b",
-    "prompt": f"summarize the text in 300 characters {text}",
-    "stream": False
-}
-
-    response = requests.post(url,json=payload,stream=False)
-
-    data = response.json()
-    
-    try:
-
-        if response.status_code == 200:
-            print("ai success")
-            if "message" in data and "content" in data["message"]:
-                output = data["message"]["content"]
-                print(output)
-                return output
-        else:
-            print("ai fail")
-    except json.JSONDecodeError:
-        print("shit failed")
