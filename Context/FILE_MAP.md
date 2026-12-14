@@ -73,6 +73,12 @@ This document maps application features to their implementation locations across
   - Intended to parse output and persist text to `files.metadata["ocr_text"]`.
   - Contains a known variable scoping bug requiring correction before use.
 
+### LangChain Agent Layer (`FileServerProject/agents/`)
+- [`agents/tools.py`](file:///home/zacro/Desktop/testingold/FileServerProject/agents/tools.py):
+  - LangChain `@tool` wrappers over `db/services.py` (`READ_TOOLS`, `WRITE_TOOLS`, `ALL_TOOLS`) using short-lived `SessionLocal()` context blocks.
+- [`agents/langcall.py`](file:///home/zacro/Desktop/testingold/FileServerProject/agents/langcall.py):
+  - Agent invocation entrypoint using `create_agent` and `init_chat_model`.
+
 ### Active Jinja Templates (`FileServerProject/templates/`)
 - [`templates/index.html`](file:///home/zacro/Desktop/testingold/FileServerProject/templates/index.html):
   - Root landing view with basic upload form, download-by-ID input, and link to file browser.

@@ -4,6 +4,20 @@ This changelog records feature-level evolutions, architectural changes, and oper
 
 ---
 
+## 2026-12-13 — LangChain Agent Tools & Name Search Service
+
+### Changes
+- Extended [`db/services.py`](file:///home/zacro/Desktop/testingold/FileServerProject/db/services.py) with `search_by_name(query, db, limit=50)` for case-insensitive partial matching across `Folder.name` and `File.filename` (with wildcard escaping).
+- Expanded [`agents/tools.py`](file:///home/zacro/Desktop/testingold/FileServerProject/agents/tools.py) with 15 LangChain `@tool` functions covering folder/file discovery, path resolution, content reading, folder/file mutations, metadata updates, and recursive deletion, plus exported `READ_TOOLS`, `WRITE_TOOLS`, and `ALL_TOOLS` collections.
+- Kept every `SessionLocal()` context manager block short-lived by serializing ORM models to plain Python dicts inside the `with` block and performing disk/PDF reads in `read_file_content` only after closing the DB session.
+
+### Verification
+- `py_compile` passed on `db/services.py` and `agents/tools.py`.
+- Mocked unit tests verified all 15 tools, short-lived `SessionLocal` enter/exit ordering, UUID validation, error formatting, and `search_by_name` query escaping.
+- Live PostgreSQL and LangChain runtime execution were not verified in this environment (PostgreSQL and `langchain` are not running/installed in the current sandbox Python).
+
+---
+
 ## 2026-12-12 — Fix Async ARQ OCR Response & Job Polling
 
 ### Root Cause

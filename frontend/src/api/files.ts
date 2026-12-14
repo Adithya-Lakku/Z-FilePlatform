@@ -21,7 +21,7 @@ export async function uploadFiles(
     formData.append('parent_folder_id', parentFolderId);
   }
 
-  const res = await api.post<UploadResponse>('/upload', formData, {
+  const res = await api.post<UploadResponse>('/files/upload', formData, {
     // Do NOT set Content-Type manually — Axios/browser will set it with the correct boundary
     onUploadProgress: (event: AxiosProgressEvent) => {
       if (event.total && onProgress) {

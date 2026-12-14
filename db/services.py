@@ -368,3 +368,30 @@ def move_file(file_id: str, new_parent_folder_id: str | uuid.UUID | None, db: "S
     return dbfile
 
 
+def search_by_name(query: str, db: "Session", limit: int = 50):
+    """Search folders and files by case-insensitive partial name match."""
+    cleaned = (query or "").strip()
+    if not cleaned:
+        return [], []
+
+    escaped = cleaned.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    pattern = f"%{escaped}%"
+
+    folders = (
+        db.query(_models.Folder)
+        .filter(_models.Folder.name.ilike(pattern, escape="\\"))
+        .order_by(_models.Folder.name)
+        .limit(limit)
+        .all()
+    )
+    files = (
+        db.query(_models.File)
+        .filter(_models.File.filename.ilike(pattern, escape="\\"))
+        .order_by(_models.File.filename)
+        .limit(limit)
+        .all()
+    )
+    return folders, files
+
+
+
