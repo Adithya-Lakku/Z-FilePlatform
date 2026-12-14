@@ -97,7 +97,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
     try {
       const res = await ocrFile(file.id);
       setAiResult({
-        title: `OCR Text: ${file.filename}`,
+        title: `OCR Text: ${file.filename} GO FUCK YOURSELF`,
         content: res.ocr_text || res.note || 'No text could be extracted.',
         fileId: file.id,
       });
