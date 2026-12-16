@@ -5,6 +5,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
+    allowedHosts: ['workbench.lan'],
     port: 5173,
     proxy: {
       // Proxy all /api/ requests to FastAPI backend
